@@ -45,7 +45,10 @@ export default function VoiceAgentScreen() {
     // Auto-connect on app launch since URL is hardcoded
     if (settings.autoConnect && connectionStatus === "disconnected") {
       setHasAttemptedConnect(true);
-      connect(HARDCODED_AGENT_URL);
+      // Small delay to ensure UI is ready
+      setTimeout(() => {
+        connect(HARDCODED_AGENT_URL);
+      }, 500);
     }
   }, [connect, connectionStatus, hasAttemptedConnect]);
 

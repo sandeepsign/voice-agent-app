@@ -72,10 +72,12 @@ export function useAgentConnection(): UseAgentConnectionReturn {
       // In a full implementation with LiveKit SDK, this is where we'd connect to the room
       isConnectedRef.current = true;
       setConnectionStatus("connected");
-      setAgentStatus("idle");
+      setAgentStatus("listening"); // Start listening immediately
+      setIsMicrophoneEnabled(true); // Auto-enable microphone
       startAudioLevelSimulation();
 
       console.log("Connected to LiveKit room:", data.roomName);
+      console.log("Note: Full audio requires LiveKit native SDK (Expo development build)");
       
     } catch (err) {
       console.error("Connection error:", err);
