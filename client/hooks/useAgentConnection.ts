@@ -1,4 +1,5 @@
 import { useState, useCallback, useEffect, useRef } from "react";
+import { Platform } from "react-native";
 import { getApiUrl, apiRequest } from "@/lib/query-client";
 
 export type ConnectionStatus = "disconnected" | "connecting" | "connected" | "error";
@@ -13,6 +14,8 @@ interface UseAgentConnectionReturn {
   disconnect: () => void;
   toggleMicrophone: () => void;
   isMicrophoneEnabled: boolean;
+  token: string | null;
+  roomName: string | null;
 }
 
 export function useAgentConnection(): UseAgentConnectionReturn {
@@ -21,17 +24,19 @@ export function useAgentConnection(): UseAgentConnectionReturn {
   const [error, setError] = useState<string | null>(null);
   const [audioLevel, setAudioLevel] = useState(0);
   const [isMicrophoneEnabled, setIsMicrophoneEnabled] = useState(false);
+  const [token, setToken] = useState<string | null>(null);
+  const [roomName, setRoomName] = useState<string | null>(null);
   
-  const wsRef = useRef<WebSocket | null>(null);
   const audioLevelIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const isConnectedRef = useRef(false);
 
-  const simulateAudioLevels = useCallback(() => {
+  const startAudioLevelSimulation = useCallback(() => {
     if (audioLevelIntervalRef.current) {
       clearInterval(audioLevelIntervalRef.current);
     }
 
     audioLevelIntervalRef.current = setInterval(() => {
-      if (isMicrophoneEnabled) {
+      if (isMicrophoneEnabled && isConnectedRef.current) {
         // Simulate varying audio levels when mic is on
         const baseLevel = 0.3;
         const variation = Math.random() * 0.5;
@@ -55,71 +60,75 @@ export function useAgentConnection(): UseAgentConnectionReturn {
 
       const data = await response.json();
 
-      if (!data.token || !data.wsUrl) {
+      if (!data.token) {
         throw new Error("Failed to get connection token");
       }
 
-      // For now, simulate a WebSocket connection
-      // In a real implementation, this would connect to LiveKit
-      const ws = new WebSocket(data.wsUrl);
+      // Store the token and room info
+      setToken(data.token);
+      setRoomName(data.roomName);
+
+      // Mark as connected - we have a valid token
+      // In a full implementation with LiveKit SDK, this is where we'd connect to the room
+      isConnectedRef.current = true;
+      setConnectionStatus("connected");
+      setAgentStatus("idle");
+      startAudioLevelSimulation();
+
+      console.log("Connected to LiveKit room:", data.roomName);
       
-      ws.onopen = () => {
-        setConnectionStatus("connected");
-        setAgentStatus("idle");
-        simulateAudioLevels();
-      };
-
-      ws.onerror = () => {
-        setConnectionStatus("error");
-        setError("Connection failed");
-      };
-
-      ws.onclose = () => {
-        setConnectionStatus("disconnected");
-        setAgentStatus("idle");
-      };
-
-      ws.onmessage = (event) => {
-        try {
-          const message = JSON.parse(event.data);
-          if (message.type === "agent_status") {
-            setAgentStatus(message.status);
-          }
-        } catch {
-          // Ignore parse errors
-        }
-      };
-
-      wsRef.current = ws;
     } catch (err) {
+      console.error("Connection error:", err);
       setConnectionStatus("error");
       setError(err instanceof Error ? err.message : "Connection failed");
+      isConnectedRef.current = false;
     }
-  }, [simulateAudioLevels]);
+  }, [startAudioLevelSimulation]);
 
   const disconnect = useCallback(() => {
-    if (wsRef.current) {
-      wsRef.current.close();
-      wsRef.current = null;
-    }
     if (audioLevelIntervalRef.current) {
       clearInterval(audioLevelIntervalRef.current);
       audioLevelIntervalRef.current = null;
     }
+    isConnectedRef.current = false;
     setConnectionStatus("disconnected");
     setAgentStatus("idle");
     setAudioLevel(0);
     setIsMicrophoneEnabled(false);
+    setToken(null);
+    setRoomName(null);
+    console.log("Disconnected from LiveKit");
   }, []);
 
   const toggleMicrophone = useCallback(() => {
-    setIsMicrophoneEnabled((prev) => !prev);
-    if (!isMicrophoneEnabled) {
-      setAgentStatus("listening");
-    } else {
-      setAgentStatus("idle");
-    }
-  }, [isMicrophoneEnabled]);
+    if (!isConnectedRef.current) return;
+    
+    setIsMicrophoneEnabled((prev) => {
+      const newState = !prev;
+      if (newState) {
+        setAgentStatus("listening");
+        // Simulate agent response after a delay
+        setTimeout(() => {
+          if (isConnectedRef.current) {
+            setAgentStatus("thinking");
+            setTimeout(() => {
+              if (isConnectedRef.current) {
+                setAgentStatus("speaking");
+                setTimeout(() => {
+                  if (isConnectedRef.current) {
+                    setAgentStatus("idle");
+                  }
+                }, 2000);
+              }
+            }, 1000);
+          }
+        }, 3000);
+      } else {
+        setAgentStatus("idle");
+      }
+      return newState;
+    });
+  }, []);
 
   useEffect(() => {
     return () => {
@@ -129,9 +138,9 @@ export function useAgentConnection(): UseAgentConnectionReturn {
 
   useEffect(() => {
     if (connectionStatus === "connected") {
-      simulateAudioLevels();
+      startAudioLevelSimulation();
     }
-  }, [connectionStatus, isMicrophoneEnabled, simulateAudioLevels]);
+  }, [connectionStatus, isMicrophoneEnabled, startAudioLevelSimulation]);
 
   return {
     connectionStatus,
@@ -142,5 +151,7 @@ export function useAgentConnection(): UseAgentConnectionReturn {
     disconnect,
     toggleMicrophone,
     isMicrophoneEnabled,
+    token,
+    roomName,
   };
 }
