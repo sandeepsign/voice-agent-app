@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from "react";
-import { View, StyleSheet, TextInput, Switch, Pressable, Alert, Platform } from "react-native";
+import { View, StyleSheet, Switch, Pressable, Alert, Platform } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useHeaderHeight } from "@react-navigation/elements";
 import { useNavigation } from "@react-navigation/native";
@@ -15,6 +15,7 @@ import {
   saveAgentSettings,
   clearAgentSettings,
   AudioQuality,
+  HARDCODED_AGENT_URL,
 } from "@/lib/storage";
 
 const AUDIO_QUALITY_OPTIONS: { label: string; value: AudioQuality }[] = [
@@ -29,8 +30,7 @@ export default function SettingsScreen() {
   const navigation = useNavigation();
   const { theme, isDark } = useTheme();
 
-  const [agentUrl, setAgentUrl] = useState("");
-  const [autoConnect, setAutoConnect] = useState(false);
+  const [autoConnect, setAutoConnect] = useState(true);
   const [audioQuality, setAudioQuality] = useState<AudioQuality>("medium");
   const [hasChanges, setHasChanges] = useState(false);
 
@@ -40,14 +40,12 @@ export default function SettingsScreen() {
 
   const loadSettings = async () => {
     const settings = await getAgentSettings();
-    setAgentUrl(settings.agentUrl);
     setAutoConnect(settings.autoConnect);
     setAudioQuality(settings.audioQuality);
   };
 
   const handleSave = async () => {
     await saveAgentSettings({
-      agentUrl,
       autoConnect,
       audioQuality,
     });
@@ -60,16 +58,16 @@ export default function SettingsScreen() {
 
   const handleClearData = () => {
     if (Platform.OS === "web") {
-      if (window.confirm("This will clear all settings and conversation data. Continue?")) {
+      if (window.confirm("This will reset all settings to defaults. Continue?")) {
         performClear();
       }
     } else {
       Alert.alert(
-        "Clear All Data",
-        "This will clear all settings and conversation data. Continue?",
+        "Reset Settings",
+        "This will reset all settings to defaults. Continue?",
         [
           { text: "Cancel", style: "cancel" },
-          { text: "Clear", style: "destructive", onPress: performClear },
+          { text: "Reset", style: "destructive", onPress: performClear },
         ]
       );
     }
@@ -119,34 +117,29 @@ export default function SettingsScreen() {
       }}
       scrollIndicatorInsets={{ bottom: insets.bottom }}
     >
-      {/* Agent URL Section */}
+      {/* Agent Info Section */}
       <View style={styles.section}>
         <ThemedText style={[styles.sectionTitle, { color: theme.textSecondary }]}>
-          Agent Configuration
+          Connected Agent
         </ThemedText>
         <Card elevation={1} style={styles.card}>
           <ThemedText style={styles.inputLabel}>Agent URL</ThemedText>
-          <TextInput
-            value={agentUrl}
-            onChangeText={(text) => {
-              setAgentUrl(text);
-              handleChange();
-            }}
-            placeholder="wss://your-agent.replit.app"
-            placeholderTextColor={theme.textTertiary}
+          <View
             style={[
-              styles.input,
+              styles.urlDisplay,
               {
                 backgroundColor: isDark ? "#1F2937" : "#F9FAFB",
                 borderColor: theme.border,
-                color: theme.text,
               },
             ]}
-            autoCapitalize="none"
-            autoCorrect={false}
-            keyboardType="url"
-            testID="input-agent-url"
-          />
+          >
+            <ThemedText style={[styles.urlText, { color: theme.textSecondary }]}>
+              {HARDCODED_AGENT_URL}
+            </ThemedText>
+          </View>
+          <ThemedText style={[styles.helperText, { color: theme.textTertiary }]}>
+            This app is configured to connect to a specific agent
+          </ThemedText>
         </Card>
       </View>
 
@@ -252,7 +245,7 @@ export default function SettingsScreen() {
             testID="button-clear-data"
           >
             <ThemedText style={{ color: "#EF4444" }}>
-              Clear All Data
+              Reset Settings
             </ThemedText>
           </Pressable>
         </Card>
@@ -285,12 +278,19 @@ const styles = StyleSheet.create({
     ...Typography.small,
     marginBottom: Spacing.sm,
   },
-  input: {
+  urlDisplay: {
     height: Spacing.inputHeight,
     borderRadius: BorderRadius.sm,
     borderWidth: 1,
     paddingHorizontal: Spacing.md,
-    ...Typography.body,
+    justifyContent: "center",
+  },
+  urlText: {
+    ...Typography.small,
+  },
+  helperText: {
+    ...Typography.small,
+    marginTop: Spacing.sm,
   },
   settingRow: {
     flexDirection: "row",

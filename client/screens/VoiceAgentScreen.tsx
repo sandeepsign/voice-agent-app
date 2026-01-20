@@ -9,13 +9,12 @@ import { Platform } from "react-native";
 
 import { useTheme } from "@/hooks/useTheme";
 import { useAgentConnection } from "@/hooks/useAgentConnection";
-import { getAgentSettings } from "@/lib/storage";
+import { getAgentSettings, HARDCODED_AGENT_URL } from "@/lib/storage";
 import { Spacing } from "@/constants/theme";
 import { WaveformVisualization } from "@/components/WaveformVisualization";
 import { StatusIndicator } from "@/components/StatusIndicator";
 import { MicrophoneButton } from "@/components/MicrophoneButton";
 import { AgentStatusText } from "@/components/AgentStatusText";
-import { EmptyConnectionState } from "@/components/EmptyConnectionState";
 import type { RootStackParamList } from "@/navigation/RootStackNavigator";
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
@@ -24,8 +23,7 @@ export default function VoiceAgentScreen() {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation<NavigationProp>();
   const { theme, isDark } = useTheme();
-  const [agentUrl, setAgentUrl] = useState<string>("");
-  const [isConfigured, setIsConfigured] = useState(false);
+  const [hasAttemptedConnect, setHasAttemptedConnect] = useState(false);
 
   const {
     connectionStatus,
@@ -38,26 +36,21 @@ export default function VoiceAgentScreen() {
     isMicrophoneEnabled,
   } = useAgentConnection();
 
-  const loadSettings = useCallback(async () => {
+  const loadSettingsAndConnect = useCallback(async () => {
+    if (hasAttemptedConnect) return;
+    
     const settings = await getAgentSettings();
-    setAgentUrl(settings.agentUrl);
-    setIsConfigured(!!settings.agentUrl);
-
-    if (settings.agentUrl && settings.autoConnect && connectionStatus === "disconnected") {
-      connect(settings.agentUrl);
+    
+    // Auto-connect on app launch since URL is hardcoded
+    if (settings.autoConnect && connectionStatus === "disconnected") {
+      setHasAttemptedConnect(true);
+      connect(HARDCODED_AGENT_URL);
     }
-  }, [connect, connectionStatus]);
+  }, [connect, connectionStatus, hasAttemptedConnect]);
 
   useEffect(() => {
-    loadSettings();
-  }, [loadSettings]);
-
-  useEffect(() => {
-    const unsubscribe = navigation.addListener("focus", () => {
-      loadSettings();
-    });
-    return unsubscribe;
-  }, [navigation, loadSettings]);
+    loadSettingsAndConnect();
+  }, [loadSettingsAndConnect]);
 
   const handleSettingsPress = () => {
     if (Platform.OS !== "web") {
@@ -66,17 +59,11 @@ export default function VoiceAgentScreen() {
     navigation.navigate("Settings");
   };
 
-  const handleConfigure = () => {
-    navigation.navigate("ConnectionSetup");
-  };
-
   const handleConnectionToggle = () => {
     if (connectionStatus === "connected") {
       disconnect();
-    } else if (agentUrl) {
-      connect(agentUrl);
     } else {
-      handleConfigure();
+      connect(HARDCODED_AGENT_URL);
     }
   };
 
@@ -121,56 +108,52 @@ export default function VoiceAgentScreen() {
       </View>
 
       {/* Main Content */}
-      {isConfigured ? (
-        <View style={styles.mainContent}>
-          {/* Agent Status Text */}
-          <AgentStatusText status={agentStatus} isConnected={isConnected} />
+      <View style={styles.mainContent}>
+        {/* Agent Status Text */}
+        <AgentStatusText status={agentStatus} isConnected={isConnected} />
 
-          {/* Waveform Visualization */}
-          <View style={styles.waveformContainer}>
-            <WaveformVisualization
-              isActive={isActive}
-              audioLevel={audioLevel}
-              status={agentStatus}
-              size={280}
-            />
-          </View>
-
-          {/* Microphone Button */}
-          <MicrophoneButton
-            isEnabled={isMicrophoneEnabled}
-            isConnected={isConnected}
-            onPress={toggleMicrophone}
+        {/* Waveform Visualization */}
+        <View style={styles.waveformContainer}>
+          <WaveformVisualization
+            isActive={isActive}
+            audioLevel={audioLevel}
+            status={agentStatus}
+            size={280}
           />
-
-          {/* Connection toggle */}
-          {!isConnected ? (
-            <Pressable
-              onPress={handleConnectionToggle}
-              style={({ pressed }) => [
-                styles.connectButton,
-                { 
-                  backgroundColor: isDark ? "#1F2937" : "#F3F4F6",
-                  opacity: pressed ? 0.8 : 1,
-                },
-              ]}
-              testID="button-connect"
-            >
-              <Feather
-                name={connectionStatus === "connecting" ? "loader" : "wifi"}
-                size={18}
-                color={theme.primary}
-              />
-            </Pressable>
-          ) : null}
         </View>
-      ) : (
-        <EmptyConnectionState onConfigure={handleConfigure} />
-      )}
+
+        {/* Microphone Button */}
+        <MicrophoneButton
+          isEnabled={isMicrophoneEnabled}
+          isConnected={isConnected}
+          onPress={toggleMicrophone}
+        />
+
+        {/* Connection toggle */}
+        {!isConnected ? (
+          <Pressable
+            onPress={handleConnectionToggle}
+            style={({ pressed }) => [
+              styles.connectButton,
+              { 
+                backgroundColor: isDark ? "#1F2937" : "#F3F4F6",
+                opacity: pressed ? 0.8 : 1,
+              },
+            ]}
+            testID="button-connect"
+          >
+            <Feather
+              name={connectionStatus === "connecting" ? "loader" : "wifi"}
+              size={18}
+              color={theme.primary}
+            />
+          </Pressable>
+        ) : null}
+      </View>
 
       {/* Bottom Status */}
       <View style={[styles.footer, { paddingBottom: insets.bottom + Spacing.lg }]}>
-        <StatusIndicator status={connectionStatus} agentUrl={agentUrl} />
+        <StatusIndicator status={connectionStatus} agentUrl={HARDCODED_AGENT_URL} />
       </View>
     </View>
   );
