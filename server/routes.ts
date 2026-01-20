@@ -1,6 +1,6 @@
 import type { Express, Request, Response } from "express";
 import { createServer, type Server } from "node:http";
-import { AccessToken } from "livekit-server-sdk";
+import { AccessToken, RoomServiceClient, AgentDispatchClient } from "livekit-server-sdk";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // LiveKit token generation endpoint
@@ -37,6 +37,33 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Create a room name based on timestamp
       const roomName = `voice-agent-${Date.now()}`;
+
+      // Create the room first using Room Service
+      const roomService = new RoomServiceClient(livekitUrl, apiKey, apiSecret);
+      
+      try {
+        // Create or get the room
+        await roomService.createRoom({
+          name: roomName,
+          emptyTimeout: 300, // 5 minutes
+          maxParticipants: 10,
+        });
+        console.log(`Created room: ${roomName}`);
+      } catch (e: unknown) {
+        // Room might already exist, which is fine
+        const message = e instanceof Error ? e.message : 'Unknown error';
+        console.log(`Room creation note: ${message}`);
+      }
+
+      // Dispatch the agent to join the room
+      try {
+        const agentDispatch = new AgentDispatchClient(livekitUrl, apiKey, apiSecret);
+        await agentDispatch.createDispatch(roomName, "");
+        console.log(`Agent dispatched to room: ${roomName}`);
+      } catch (e: unknown) {
+        const message = e instanceof Error ? e.message : 'Unknown error';
+        console.log(`Agent dispatch note: ${message}`);
+      }
 
       // Create access token
       const at = new AccessToken(apiKey, apiSecret, {
