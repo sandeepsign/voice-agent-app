@@ -10,7 +10,8 @@ import { Platform } from "react-native";
 import { useTheme } from "@/hooks/useTheme";
 import { useAgentConnection } from "@/hooks/useAgentConnection";
 import { getAgentSettings, HARDCODED_AGENT_URL } from "@/lib/storage";
-import { Spacing } from "@/constants/theme";
+import { Spacing, BorderRadius } from "@/constants/theme";
+import { ThemedText } from "@/components/ThemedText";
 import { WaveformVisualization } from "@/components/WaveformVisualization";
 import { StatusIndicator } from "@/components/StatusIndicator";
 import { MicrophoneButton } from "@/components/MicrophoneButton";
@@ -129,26 +130,33 @@ export default function VoiceAgentScreen() {
           onPress={toggleMicrophone}
         />
 
-        {/* Connection toggle */}
-        {!isConnected ? (
-          <Pressable
-            onPress={handleConnectionToggle}
-            style={({ pressed }) => [
-              styles.connectButton,
-              { 
-                backgroundColor: isDark ? "#1F2937" : "#F3F4F6",
-                opacity: pressed ? 0.8 : 1,
-              },
-            ]}
-            testID="button-connect"
-          >
-            <Feather
-              name={connectionStatus === "connecting" ? "loader" : "wifi"}
-              size={18}
-              color={theme.primary}
-            />
-          </Pressable>
-        ) : null}
+        {/* Connect/Disconnect Button */}
+        <Pressable
+          onPress={handleConnectionToggle}
+          style={({ pressed }) => [
+            styles.connectButton,
+            { 
+              backgroundColor: isConnected ? "#EF4444" : theme.primary,
+              opacity: pressed ? 0.9 : 1,
+              transform: [{ scale: pressed ? 0.97 : 1 }],
+            },
+          ]}
+          testID="button-connect"
+        >
+          <Feather
+            name={connectionStatus === "connecting" ? "loader" : isConnected ? "phone-off" : "phone"}
+            size={20}
+            color="#FFFFFF"
+            style={styles.connectButtonIcon}
+          />
+          <ThemedText style={styles.connectButtonText}>
+            {connectionStatus === "connecting"
+              ? "Connecting..."
+              : isConnected
+              ? "Disconnect"
+              : "Connect"}
+          </ThemedText>
+        </Pressable>
       </View>
 
       {/* Bottom Status */}
@@ -192,9 +200,21 @@ const styles = StyleSheet.create({
     marginVertical: Spacing.xl,
   },
   connectButton: {
-    marginTop: Spacing.lg,
-    padding: Spacing.md,
-    borderRadius: 9999,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    paddingVertical: Spacing.md,
+    paddingHorizontal: Spacing["2xl"],
+    borderRadius: BorderRadius.full,
+    minWidth: 160,
+  },
+  connectButtonIcon: {
+    marginRight: Spacing.sm,
+  },
+  connectButtonText: {
+    color: "#FFFFFF",
+    fontSize: 16,
+    fontWeight: "600",
   },
   footer: {
     alignItems: "center",
