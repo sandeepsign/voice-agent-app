@@ -48,7 +48,17 @@ export function useAgentConnection(): UseAgentConnectionReturn {
       if (track.kind === Track.Kind.Audio) {
         // Attach the audio track to play it
         const audioElement = track.attach();
+        audioElement.autoplay = true;
+        audioElement.volume = 1.0;
+        audioElement.muted = false;
         document.body.appendChild(audioElement);
+        
+        // Force play the audio
+        audioElement.play().then(() => {
+          console.log("Audio playing from", participant.identity);
+        }).catch((err) => {
+          console.error("Audio play failed:", err);
+        });
         
         setAgentStatus("speaking");
         
