@@ -21,7 +21,7 @@ def prewarm(proc: JobProcess):
 async def entrypoint(ctx: JobContext):
     await ctx.connect(auto_subscribe=AutoSubscribe.AUDIO_ONLY)
     
-    participant = await ctx.wait_for_participant()
+    await ctx.wait_for_participant()
     
     session = AgentSession(
         vad=ctx.proc.userdata["vad"],
@@ -31,8 +31,6 @@ async def entrypoint(ctx: JobContext):
     )
     
     await session.start(
-        room=ctx.room,
-        participant=participant,
         agent=Agent(
             instructions=(
                 "You are a friendly and helpful voice assistant. "
@@ -41,6 +39,7 @@ async def entrypoint(ctx: JobContext):
                 "When the user greets you, greet them back warmly."
             ),
         ),
+        room=ctx.room,
     )
     
     await session.say("Hello! I'm your voice assistant. How can I help you today?", allow_interruptions=True)

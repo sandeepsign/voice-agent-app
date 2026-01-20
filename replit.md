@@ -50,10 +50,28 @@ Preferred communication style: Simple, everyday language.
 
 ### Voice Agent Integration
 
-**LiveKit Integration**: Uses `livekit-server-sdk` for token generation
+**LiveKit Integration**: Uses `livekit-server-sdk` for token generation and `livekit-client` for web audio
 - Tokens include room join permissions with 1-hour TTL
 - WebSocket connections managed in `useAgentConnection` hook
-- Audio level simulation for UI feedback when microphone is active
+- Real WebRTC audio via LiveKit client SDK (web only)
+
+**Python Voice Agent** (`agent/voice_agent.py`)
+- Uses LiveKit Agents framework with OpenAI plugins
+- Speech-to-text: OpenAI Whisper (via `openai.STT()`)
+- LLM: GPT-4o-mini for conversation
+- Text-to-speech: OpenAI TTS with "alloy" voice
+- VAD: Silero for voice activity detection
+- Runs on port 8089 to avoid conflicts with frontend
+
+**Starting the Voice Agent**:
+```bash
+python agent/voice_agent.py start --log-level info
+```
+
+**Agent Dispatch**: When a user connects, the backend:
+1. Creates a LiveKit room
+2. Dispatches the voice agent to join that room
+3. Returns a token for the user to join
 
 ### Build System
 
