@@ -1,12 +1,14 @@
 import React from "react";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
-import MainTabNavigator from "@/navigation/MainTabNavigator";
-import ModalScreen from "@/screens/ModalScreen";
+import VoiceAgentScreen from "@/screens/VoiceAgentScreen";
+import SettingsScreen from "@/screens/SettingsScreen";
+import ConnectionSetupScreen from "@/screens/ConnectionSetupScreen";
 import { useScreenOptions } from "@/hooks/useScreenOptions";
 
 export type RootStackParamList = {
-  Main: undefined;
-  Modal: undefined;
+  VoiceAgent: undefined;
+  Settings: undefined;
+  ConnectionSetup: undefined;
 };
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -17,16 +19,24 @@ export default function RootStackNavigator() {
   return (
     <Stack.Navigator screenOptions={screenOptions}>
       <Stack.Screen
-        name="Main"
-        component={MainTabNavigator}
+        name="VoiceAgent"
+        component={VoiceAgentScreen}
         options={{ headerShown: false }}
       />
       <Stack.Screen
-        name="Modal"
-        component={ModalScreen}
+        name="Settings"
+        component={SettingsScreen}
         options={{
           presentation: "modal",
-          headerTitle: "Modal",
+          headerTitle: "Settings",
+        }}
+      />
+      <Stack.Screen
+        name="ConnectionSetup"
+        component={ConnectionSetupScreen}
+        options={{
+          presentation: "modal",
+          headerTitle: "Connect to Agent",
         }}
       />
     </Stack.Navigator>
